@@ -1,109 +1,113 @@
-import React, { createContext, useState, useEffect } from "react";
-import toast from "react-hot-toast";
-import apiClient from "../api/apiClient";
+import React, { createContext, useContext, useState, useEffect } from "react";
+import { login, register, logout, getProfile } from "../api/auth.api";
 
-export const AuthContext = createContext(null);
+const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    const savedUser = localStorage.getItem("taskown_user");
+    return savedUser ? JSON.parse(savedUser) : null;
+  });
+  const [token, setToken] = useState(() => localStorage.getItem("taskown_token") || null);
   const [loading, setLoading] = useState(true);
 
-  // Auto-login function to fetch profile using token
-  const fetchProfile = async () => {
-    const token = localStorage.getItem("taskown_token");
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-    
-    try {
-      const response = await apiClient.get("/users/profile");
-      setUser(response.data);
-    } catch (error) {
-      console.error("Auto login failed:", error);
-      // Clean up if profile fetch fails (e.g. invalid/expired token)
-      localStorage.removeItem("taskown_token");
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Sync profile on mount if token exists
   useEffect(() => {
-    fetchProfile();
-
-    // Listen for global auth expired events from apiClient interceptor
-    const handleAuthExpired = () => {
-      setUser(null);
-      toast.error("Session expired. Please log in again.");
+    const loadProfile = async () => {
+      if (token) {
+        try {
+          const profileData = await getProfile();
+          // Update user info, keeping token
+          const updatedUser = { ...profileData, token };
+          setUser(profileData);
+          localStorage.setItem("taskown_user", JSON.stringify(profileData));
+        } catch (error) {
+          console.error("Failed to load user profile:", error);
+          // Token is likely invalid or expired
+          handleLogoutCleanup();
+        }
+      }
+      setLoading(false);
     };
 
-    window.addEventListener("auth_expired", handleAuthExpired);
-    return () => {
-      window.removeEventListener("auth_expired", handleAuthExpired);
-    };
-  }, []);
+    loadProfile();
+  }, [token]);
 
-  const login = async (email, password) => {
-    try {
-      const response = await apiClient.post("/users/login", { email, password });
-      const { token, ...userData } = response.data;
-      
-      localStorage.setItem("taskown_token", token);
-      setUser(userData);
-      toast.success(`Welcome back, ${userData.username}!`);
-      return userData;
-    } catch (error) {
-      toast.error(error.message || "Invalid credentials.");
-      throw error;
-    }
+  const handleLogoutCleanup = () => {
+    setUser(null);
+    setToken(null);
+    localStorage.removeItem("taskown_token");
+    localStorage.removeItem("taskown_user");
   };
 
-  const register = async (username, email, password) => {
+  const loginUser = async (email, password) => {
+    setLoading(true);
     try {
-      const response = await apiClient.post("/users/register", {
-        username,
-        email,
-        password,
-      });
-      const { token, ...userData } = response.data;
-      
-      localStorage.setItem("taskown_token", token);
+      const data = await login(email, password);
+      // Backend returns: { _id, username, email, isAdmin, token }
+      setToken(data.token);
+      const { token: userToken, ...userData } = data;
       setUser(userData);
-      toast.success("Account created successfully!");
-      return userData;
+      localStorage.setItem("taskown_token", data.token);
+      localStorage.setItem("taskown_user", JSON.stringify(userData));
+      return { success: true };
     } catch (error) {
-      toast.error(error.message || "Registration failed.");
-      throw error;
-    }
-  };
-
-  const logout = async () => {
-    try {
-      // Best effort backend call (ignores failures if server unreachable/auth expired)
-      await apiClient.post("/users/logout").catch(() => {});
+      console.error("Login error:", error);
+      const message = error.response?.data?.message || "Invalid email or password";
+      return { success: false, message };
     } finally {
-      localStorage.removeItem("taskown_token");
-      setUser(null);
-      toast.success("Logged out successfully.");
+      setLoading(false);
     }
   };
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        isAuthenticated: !!user,
-        login,
-        register,
-        logout,
-        checkSession: fetchProfile,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  const registerUser = async (username, email, password) => {
+    setLoading(true);
+    try {
+      const data = await register(username, email, password);
+      setToken(data.token);
+      const { token: userToken, ...userData } = data;
+      setUser(userData);
+      localStorage.setItem("taskown_token", data.token);
+      localStorage.setItem("taskown_user", JSON.stringify(userData));
+      return { success: true };
+    } catch (error) {
+      console.error("Registration error:", error);
+      const message = error.response?.data?.message || "User registration failed";
+      return { success: false, message };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const logoutUser = async () => {
+    setLoading(true);
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Logout error on backend:", error);
+    } finally {
+      handleLogoutCleanup();
+      setLoading(false);
+    }
+  };
+
+  const value = {
+    user,
+    token,
+    loading,
+    loginUser,
+    registerUser,
+    logoutUser,
+    isAuthenticated: !!token,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+};
