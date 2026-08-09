@@ -69,7 +69,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem("taskown_user", JSON.stringify(userData));
       return { success: true };
     } catch (error) {
-      const message = error.response?.data?.message || "User registration failed";
+      const message = error.response?.data?.message;
       return { success: false, message };
     } finally {
       setLoading(false);
