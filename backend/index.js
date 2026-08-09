@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
+import fs from "fs";
 import helmet from "helmet";
 import compression from "compression";
 import rateLimit from "express-rate-limit";
@@ -79,11 +80,19 @@ app.use("/api", (req, res) => {
 // Serve frontend build static files in production
 if (process.env.NODE_ENV === "production") {
   const distPath = path.join(__dirname, "../frontend/dist");
-  app.use(express.static(distPath));
+  const indexPath = path.resolve(distPath, "index.html");
 
-  app.get(/.*/, (req, res) => {
-    res.sendFile(path.resolve(distPath, "index.html"));
-  });
+  if (fs.existsSync(indexPath)) {
+    app.use(express.static(distPath));
+
+    app.get(/.*/, (req, res) => {
+      res.sendFile(indexPath);
+    });
+  } else {
+    app.get("/", (req, res) => {
+      res.send("API is running in production mode (frontend static build not found)...");
+    });
+  }
 } else {
   app.get("/", (req, res) => {
     res.send("API is running in development mode...");
