@@ -51,7 +51,6 @@ const MasterTasks = () => {
       // data: { success: true, tasks: [...] }
       setTasks(data.tasks || []);
     } catch (err) {
-      console.error(err);
       error("Failed to fetch master tasks");
     } finally {
       setLoading(false);
@@ -124,7 +123,6 @@ const MasterTasks = () => {
       }
       setIsModalOpen(false);
     } catch (err) {
-      console.error(err);
       const msg = err.response?.data?.message || "Operation failed";
       error(msg);
     } finally {
@@ -148,7 +146,6 @@ const MasterTasks = () => {
         );
       }
     } catch (err) {
-      console.error(err);
       error("Failed to archive/restore task");
     }
   };
@@ -165,7 +162,6 @@ const MasterTasks = () => {
       success("Master task and all related occurrences deleted");
       setTasks((prev) => prev.filter((t) => t._id !== deleteConfirmId));
     } catch (err) {
-      console.error(err);
       error("Failed to delete task");
     } finally {
       setDeleteConfirmId(null);

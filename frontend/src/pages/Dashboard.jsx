@@ -27,7 +27,6 @@ const Dashboard = () => {
         setStats(res.data);
       }
     } catch (err) {
-      console.error(err);
       error("Failed to load dashboard metrics");
     } finally {
       setLoading(false);

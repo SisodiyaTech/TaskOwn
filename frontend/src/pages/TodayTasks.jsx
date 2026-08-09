@@ -26,7 +26,6 @@ const TodayTasks = () => {
       // data: { success: true, count: N, tasks: [...] }
       setInstances(data.tasks || []);
     } catch (err) {
-      console.error(err);
       error("Failed to load today's tasks");
     } finally {
       setLoading(false);
@@ -46,7 +45,6 @@ const TodayTasks = () => {
       // Animate removal from UI
       setInstances((prev) => prev.filter((inst) => inst._id !== instanceId));
     } catch (err) {
-      console.error(err);
       const msg = err.response?.data?.message || "Failed to complete task";
       error(msg);
     } finally {
@@ -89,7 +87,6 @@ const TodayTasks = () => {
       // Refetch to trigger catch-up generation for the new task blueprint
       await fetchTasks();
     } catch (err) {
-      console.error(err);
       const msg = err.response?.data?.message || "Failed to create task";
       error(msg);
     } finally {

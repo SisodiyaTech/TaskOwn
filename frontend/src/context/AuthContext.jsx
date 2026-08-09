@@ -22,7 +22,6 @@ export const AuthProvider = ({ children }) => {
           setUser(profileData);
           localStorage.setItem("taskown_user", JSON.stringify(profileData));
         } catch (error) {
-          console.error("Failed to load user profile:", error);
           // Token is likely invalid or expired
           handleLogoutCleanup();
         }
@@ -52,7 +51,6 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem("taskown_user", JSON.stringify(userData));
       return { success: true };
     } catch (error) {
-      console.error("Login error:", error);
       const message = error.response?.data?.message || "Invalid email or password";
       return { success: false, message };
     } finally {
@@ -71,7 +69,6 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem("taskown_user", JSON.stringify(userData));
       return { success: true };
     } catch (error) {
-      console.error("Registration error:", error);
       const message = error.response?.data?.message || "User registration failed";
       return { success: false, message };
     } finally {
@@ -84,7 +81,7 @@ export const AuthProvider = ({ children }) => {
     try {
       await logout();
     } catch (error) {
-      console.error("Logout error on backend:", error);
+      // Backend logout endpoint failed, proceed with frontend cleanup
     } finally {
       handleLogoutCleanup();
       setLoading(false);
