@@ -41,7 +41,7 @@ const TodayTasks = () => {
       setCompletingId(instanceId);
       await completeTask(instanceId);
       success("Task completed! Keep it up.");
-      
+
       // Animate removal from UI
       setInstances((prev) => prev.filter((inst) => inst._id !== instanceId));
     } catch (err) {
@@ -107,7 +107,7 @@ const TodayTasks = () => {
     const matchesSearch = inst.task?.title
       ?.toLowerCase()
       ?.includes(searchQuery.toLowerCase());
-    
+
     if (filterType === "all") return matchesSearch;
     return inst.task?.type === filterType && matchesSearch;
   });
@@ -125,7 +125,7 @@ const TodayTasks = () => {
             {todayFormatted}
           </h1>
         </div>
-        
+
         <div className="flex items-center gap-3 self-start md:self-auto">
           {/* Quick Add Button */}
           <button
@@ -140,8 +140,8 @@ const TodayTasks = () => {
           <div className="glass px-4 py-2 rounded-xl flex items-center gap-2 border border-slate-800">
             <Sparkles className="h-4 w-4 text-violet-400" />
             <span className="text-xs font-medium text-slate-300">
-              {instances.length === 0 
-                ? "All done!" 
+              {instances.length === 0
+                ? "All done!"
                 : `${instances.length} pending`}
             </span>
           </div>
@@ -172,11 +172,10 @@ const TodayTasks = () => {
             <button
               key={type.id}
               onClick={() => setFilterType(type.id)}
-              className={`flex-1 sm:flex-initial text-xs font-semibold px-4 py-1.5 rounded-lg transition-all cursor-pointer ${
-                filterType === type.id
+              className={`flex-1 sm:flex-initial text-xs font-semibold px-4 py-1.5 rounded-lg transition-all cursor-pointer ${filterType === type.id
                   ? "bg-violet-600 text-white shadow-sm"
                   : "text-slate-400 hover:text-slate-200"
-              }`}
+                }`}
             >
               {type.label}
             </button>
@@ -199,17 +198,17 @@ const TodayTasks = () => {
             No Pending Tasks
           </h3>
           <p className="font-sans text-slate-400 text-sm max-w-sm">
-            {searchQuery 
+            {searchQuery
               ? "No tasks match your search criteria. Try modifying your filters."
               : "Everything is completed, or there are no tasks active. Create recurring daily tasks or add special scheduled tasks in the 'Master Tasks' view!"}
           </p>
         </div>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid gap-4 md:grid-cols-2">
           {filteredInstances.map((inst) => {
             const isCompleting = completingId === inst._id;
             const isDaily = inst.task?.type === "daily";
-            
+
             return (
               <div
                 key={inst._id}
@@ -236,11 +235,10 @@ const TodayTasks = () => {
                         {inst.task?.title}
                       </h3>
                       <span
-                        className={`text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full border ${
-                          isDaily
+                        className={`text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full border ${isDaily
                             ? "bg-violet-950/30 text-violet-400 border-violet-800/40"
                             : "bg-pink-950/30 text-pink-400 border-pink-800/40"
-                        }`}
+                          }`}
                       >
                         {inst.task?.type}
                       </span>
